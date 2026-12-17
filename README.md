@@ -37,11 +37,11 @@
 
 The package builds one image. It copies `cloudflared` from the upstream distroless image onto a digest-pinned Debian 13 slim base with a shell for login and one-shot commands. The image installs `ca-certificates` and Nginx from Debian.
 
-| Property      | Value                                                               |
-| ------------- | ------------------------------------------------------------------- |
+| Property      | Value                                                                 |
+| ------------- | --------------------------------------------------------------------- |
 | Image         | Built from `cloudflare/cloudflared` on digest-pinned `debian:13-slim` |
-| Architectures | x86_64, aarch64 (other CPUs run an available image under emulation) |
-| Command       | `cloudflared … tunnel --credentials-file … run <tunnel>`            |
+| Architectures | x86_64, aarch64 (other CPUs run an available image under emulation)   |
+| Command       | `cloudflared … tunnel --credentials-file … run <tunnel>`              |
 
 | Subcontainer    | Purpose                                                                  |
 | --------------- | ------------------------------------------------------------------------ |
@@ -132,7 +132,7 @@ Eight actions. Two are the plugin handshake and are not user-facing; the rest ar
 
 **Managed Public Routes** — read-only. Routes awaiting cleanup or deferred after restore show their status instead of an active internal target or public URL. Run it to see the selected tunnel, each configured zone, and every route this package manages. Instant, no state change. Account and tunnel identifiers are shown; credentials are not.
 
-**Repair Cloudflare Routes** — run it when the repair task appears, after fixing whatever blocked the last reconcile (Cloudflare unreachable, a route edited in the dashboard, a zone removed). It retries pending route and DNS deletions, cleans up routes for absent services, and re-resolves the remaining managed routes. Running it explicitly releases restore deferrals: hostnames for services not yet restored are removed, and deletions paused by restore are retried even if their services are present. Legacy `.startos` rules are migrated to current bridge addresses. Safe to repeat: missing remote rules and DNS records count as already removed. Some routes may finish updating or deleting before another fails; the task remains until all work succeeds.
+**Repair Cloudflare Routes** — run it when the repair task appears, after fixing whatever blocked the last reconcile (Cloudflare unreachable, a route edited in the dashboard, a zone removed). It retries pending route and DNS deletions, cleans up routes for absent services, and re-resolves the remaining managed routes. Running it explicitly releases restore deferrals: hostnames for services not yet restored are removed, and deletions paused by restore are retried even if their services are present. Legacy plaintext `.startos` rules are migrated to current bridge addresses; an `https://…startos` rule is left as written. Safe to repeat: missing remote rules and DNS records count as already removed. Some routes may finish updating or deleting before another fails; the task remains until all work succeeds.
 
 **Add Public Hostname** and **Delete Public Hostname** are `visibility: 'hidden'` — **not user-facing.** They are the URL-plugin handshake: StartOS presents them as _Add_ and _Delete_ in the Cloudflare Tunnel section of _another_ service's address list, and fills in a hidden input identifying that service's interface. Never direct a user to run them from this package's page; they cannot be run there. Add creates the DNS record with `--overwrite-dns`, so an existing record for that hostname is replaced; the Subdomain field says so.
 

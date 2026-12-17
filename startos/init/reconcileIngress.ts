@@ -81,6 +81,7 @@ function serviceAddress(effects: T.Effects, entry: StableIngress) {
     packageId: entry.packageId,
     hostId: entry.hostId,
     internalPort: entry.internalPort,
+    ssl: false,
   })
 }
 
@@ -156,14 +157,7 @@ async function resolveLegacyService(
     internalPort: target.internalPort,
     zoneId: '',
   })
-  if (!address) {
-    throw new Error(
-      i18n(
-        'Cannot resolve a StartOS bridge address for ${url}. The live Cloudflare configuration was not changed.',
-        { url: target.url.toString() },
-      ),
-    )
-  }
+  if (!address) return null
 
   return {
     service: serviceWithAddress(target.url, address.slice('http://'.length)),
@@ -331,7 +325,8 @@ async function migrateLegacyRules(
       typeof rule.service === 'string'
         ? parseLegacyServiceTarget(rule.service)
         : null
-    if (!target) {
+    // Managed routes are plaintext origins; an HTTPS rule stays as the user wrote it.
+    if (!target || target.url.protocol !== 'http:') {
       next.push(rule)
       continue
     }
@@ -341,6 +336,14 @@ async function migrateLegacyRules(
     let entry = resolvedEntries.get(cacheKey)
     if (!service) {
       const result = await resolveLegacyService(effects, target)
+      if (!result) {
+        // An unrelated change must still go through; this rule stays as it was.
+        console.warn(
+          `Left legacy route ${cacheKey} unmigrated: its binding has no plaintext bridge address`,
+        )
+        next.push(rule)
+        continue
+      }
       service = result.service
       entry = result.entry
       resolved.set(cacheKey, result.service)
